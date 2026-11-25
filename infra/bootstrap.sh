@@ -16,7 +16,7 @@ helm upgrade --install cert-manager jetstack/cert-manager \
   --wait --timeout 5m
 
 # the cert-manager webhook needs a few seconds before it accepts issuers
-for i in $(seq 1 12); do
+for _ in $(seq 1 12); do
   sed "s/YOUR-EMAIL/${ACME_EMAIL}/" "$(dirname "$0")/cluster-issuers.yaml" | kubectl apply -f - && break
   sleep 5
 done

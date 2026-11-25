@@ -10,7 +10,7 @@ IP=$(ssh -G "$HOST" | awk '/^hostname /{print $2}')
 ssh-keygen -R "$IP" >/dev/null 2>&1 || true
 
 # wait for sshd to come up (up to about 5 minutes)
-for i in $(seq 1 60); do
+for _ in $(seq 1 60); do
   ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "$HOST" true 2>/dev/null && break
   sleep 5
 done

@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
 hcloud server create \
   --name nixppr-1 \
   --type cpx22 \
