@@ -18,6 +18,7 @@ branding:
 # ---- Admin bootstrap ----
 admin:
   email: ""
+  create: true
 
 # ---- Backups ----
 restore:
