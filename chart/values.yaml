@@ -15,6 +15,12 @@ seed:
 branding:
   title: "NIXppr"
 
+# ---- OCR ----
+ocr:
+  language: "deu+eng"
+  extraLanguages: ""
+extraEnv: []
+
 # ---- Admin bootstrap ----
 admin:
   email: ""

@@ -103,7 +103,14 @@ spec:
             - name: PAPERLESS_TIME_ZONE
               value: "Europe/Berlin"
             - name: PAPERLESS_OCR_LANGUAGE
-              value: "deu+eng"
+              value: {{ .Values.ocr.language | quote }}
+            {{- if .Values.ocr.extraLanguages }}
+            - name: PAPERLESS_OCR_LANGUAGES
+              value: {{ .Values.ocr.extraLanguages | quote }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           volumeMounts:
             - name: media
               mountPath: /usr/src/paperless/media
