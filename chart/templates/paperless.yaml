@@ -89,17 +89,17 @@ spec:
               value: "https://{{ .Values.subdomain }}.{{ .Values.baseDomain }}"
             - name: SEED_PROFILE
               value: {{ .Values.seed.profile | quote }}
-              {{- if .Values.admin.create }}
-              - name: PAPERLESS_ADMIN_USER
+            {{- if .Values.admin.create }}
+            - name: PAPERLESS_ADMIN_USER
               value: "admin"
-              - name: PAPERLESS_ADMIN_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                    name: {{ .Release.Name }}-secrets
-                    key: admin-password
             - name: PAPERLESS_ADMIN_MAIL
               value: {{ .Values.admin.email | quote }}
-              {{- end }}
+            - name: PAPERLESS_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: admin-password
+            {{- end }}
             - name: PAPERLESS_TIME_ZONE
               value: "Europe/Berlin"
             - name: PAPERLESS_OCR_LANGUAGE
