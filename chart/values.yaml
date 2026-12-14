@@ -62,6 +62,7 @@ storage:
   className: "local-path"  # k3s default locally; "hcloud-volumes" in prod
   documents: "10Gi"
   database: "5Gi"
+  data: "2Gi"
 
 # ---- Postgres ----
 postgres:
