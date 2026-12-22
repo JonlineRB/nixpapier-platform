@@ -3,8 +3,10 @@ set -euo pipefail
 
 : "${ACME_EMAIL:?set ACME_EMAIL first, e.g. in fish: set -Ux ACME_EMAIL you@example.com}"
 
-# always target the Hetzner cluster, whatever the calling shell has set
-export KUBECONFIG="$HOME/.kube/nixppr-1.yaml"
+# shellcheck source=lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+if [ $# -gt 0 ]; then ENVIRONMENT="$1"; fi
+load_env
 
 helm repo add jetstack https://charts.jetstack.io >/dev/null 2>&1 || true
 helm repo update >/dev/null
@@ -21,11 +23,13 @@ for _ in $(seq 1 12); do
   sleep 5
 done
 
-# Hetzner CSI driver (volumes for tenants); the token comes from Bitwarden
-TOKEN_FILE="$(mktemp)"; trap 'rm -f "$TOKEN_FILE"' EXIT
-bw get item nixpapier/hcloud-csi | jq -j '.fields[] | select(.name=="token") | .value' > "$TOKEN_FILE"
-kubectl -n kube-system create secret generic hcloud --from-file=token="$TOKEN_FILE" --dry-run=client -o yaml | kubectl apply -f -
-helm repo add hcloud https://charts.hetzner.cloud >/dev/null 2>&1 || true
-helm upgrade --install hcloud-csi hcloud/hcloud-csi -n kube-system --wait --timeout 5m
+if [ "${INSTALL_CSI:-0}" = 1 ]; then
+  # Hetzner CSI driver (volumes for tenants); the token comes from Bitwarden
+  TOKEN_FILE="$(mktemp)"; trap 'rm -f "$TOKEN_FILE"' EXIT
+  bw get item nixpapier/hcloud-csi | jq -j '.fields[] | select(.name=="token") | .value' > "$TOKEN_FILE"
+  kubectl -n kube-system create secret generic hcloud --from-file=token="$TOKEN_FILE" --dry-run=client -o yaml | kubectl apply -f -
+  helm repo add hcloud https://charts.hetzner.cloud >/dev/null 2>&1 || true
+  helm upgrade --install hcloud-csi hcloud/hcloud-csi -n kube-system --wait --timeout 5m
+fi
 
 kubectl get clusterissuer

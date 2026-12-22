@@ -40,6 +40,7 @@ done
 TARGET="${TARGET:-$NAME}"
 valid_name "$NAME"   || die "invalid tenant name: $NAME"
 valid_name "$TARGET" || die "invalid target name: $TARGET"
+resolve_environment "$NAME"
 
 need kubectl helm
 load_config
@@ -102,6 +103,7 @@ else
   EXTRA+=(--set "subdomain=$TARGET")
 fi
 
+wait_for_dns "$SUBDOMAIN.$BASE_DOMAIN"
 info "installing $TARGET from the latest backup of $NAME ($ISSUER certificate)"
 if ! helm install "$TARGET" "$REPO_ROOT/chart" -n "$TARGET" \
       -f "$ENV_FILE" -f "$CUSTOMER_FILE" \

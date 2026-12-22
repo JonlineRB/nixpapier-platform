@@ -34,6 +34,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$NAME" ] || { usage; exit 1; }
 valid_name "$NAME" || die "invalid tenant name: $NAME"
+resolve_environment "$NAME"
 
 need bw jq kubectl helm curl
 load_config
@@ -149,6 +150,9 @@ if [ -e "$CUSTOMER_FILE" ]; then
   fi
 fi
 
+if [ -n "${TENANT_DNS_IP:-}" ]; then
+  echo "Remember to delete the DNS record: $NAME.$(awk '/^baseDomain:/ {print $2}' "$ENV_FILE")  A  $TENANT_DNS_IP" >&2
+fi
 cat <<EOF
 
 Tenant $NAME is removed. Remaining checks:

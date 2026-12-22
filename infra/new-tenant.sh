@@ -6,7 +6,7 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: new-tenant.sh NAME ADMIN_EMAIL [--profile none|gobd] [--staging] [--no-first-backup]
+Usage: new-tenant.sh NAME ADMIN_EMAIL [--profile none|gobd] [--staging] [--no-first-backup] [--env ENV]
 
 Creates everything a new tenant needs and installs it on the Hetzner cluster:
   1. healthchecks.io checks (NAME-backup and NAME-restore)
@@ -26,6 +26,7 @@ Options:
   --profile P        seed profile, none or gobd (default gobd)
   --staging          use the Let's Encrypt staging certificate
   --no-first-backup  do not wait for paperless and run the first backup
+  --env ENV environment, hetzner or contabo (default hetzner)
 EOF
 }
 
@@ -36,6 +37,7 @@ while [ $# -gt 0 ]; do
     --staging)         STAGING=1; shift ;;
     --no-first-backup) FIRST_BACKUP=0; shift ;;
     -h|--help)         usage; exit 0 ;;
+    --env) ENVIRONMENT="${2:?--env needs a name}"; shift 2 ;;
     -*)                die "unknown option: $1" ;;
     *)
       if   [ -z "$NAME" ];  then NAME="$1"
@@ -49,6 +51,7 @@ done
 valid_name "$NAME" || die "invalid tenant name: $NAME (lowercase letters, digits, hyphens)"
 [[ "$EMAIL" == *@*.* ]] || die "invalid email: $EMAIL"
 case "$PROFILE" in none|gobd) ;; *) die "unknown seed profile: $PROFILE" ;; esac
+resolve_environment "$NAME"
 
 need bw jq kubectl helm restic ssh sftp curl openssl
 load_config
@@ -145,6 +148,7 @@ if [ -e "$CUSTOMER_FILE" ]; then
 else
   info "writing $CUSTOMER_FILE"
   cat > "$CUSTOMER_FILE" <<EOF
+environment: $ENVIRONMENT
 subdomain: $NAME
 seed:
   profile: $PROFILE
@@ -175,6 +179,7 @@ kubectl create secret generic "$NAME-restic-creds" -n "$NAME" \
 
 EXTRA=()
 [ "$STAGING" -eq 0 ] || EXTRA+=(--set "tls.clusterIssuer=letsencrypt-staging")
+wait_for_dns "$NAME.$BASE_DOMAIN"
 info "installing $NAME"
 helm install "$NAME" "$REPO_ROOT/chart" -n "$NAME" \
   -f "$ENV_FILE" -f "$CUSTOMER_FILE" ${EXTRA[@]+"${EXTRA[@]}"} >/dev/null
