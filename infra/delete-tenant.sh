@@ -6,9 +6,9 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: delete-tenant.sh NAME [--keep-backups]
+Usage: delete-tenant.sh NAME [--keep-backups] [--env ENVIRONMENT]
 
-Removes tenant NAME:
+Removes tenant NAME from ENVIRONMENT:
   1. the helm release and the namespace (this also deletes its volumes and data)
   2. the healthchecks.io checks (paused instead with --keep-backups)
   3. the Storage Box folder with all its backups (kept with --keep-backups)
@@ -23,10 +23,12 @@ Needs: BW_SESSION set (Bitwarden unlocked) and the Hetzner tunnel up.
 EOF
 }
 
-NAME="" KEEP=0
+NAME="" KEEP=0 ENV_ARG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --keep-backups) KEEP=1; shift ;;
+    --env)   ENV_ARG="${2:?--env needs a value}"; shift 2 ;;
+    --env=*) ENV_ARG="${1#--env=}"; shift ;;
     -h|--help)      usage; exit 0 ;;
     -*)             die "unknown option: $1" ;;
     *)              [ -z "$NAME" ] || die "unexpected argument: $1"; NAME="$1"; shift ;;
@@ -34,7 +36,11 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$NAME" ] || { usage; exit 1; }
 valid_name "$NAME" || die "invalid tenant name: $NAME"
-resolve_environment "$NAME"
+if [ -n "$ENV_ARG" ]; then
+  ENVIRONMENT="$ENV_ARG"
+else
+  resolve_environment "$NAME"
+fi
 
 need bw jq kubectl helm curl
 load_config
