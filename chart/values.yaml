@@ -6,7 +6,7 @@ image:
 
 # ---- Per-tenant identity ----
 subdomain: ""              # e.g. "kunde1" -> kunde1.yourapp.de
-baseDomain: "localtest.me" # local testing default; prod overrides
+baseDomain: "nixpapier.de" # local testing default; prod overrides
 
 # ---- Seed profile ----
 seed:
